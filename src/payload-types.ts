@@ -72,6 +72,10 @@ export interface Config {
     media: Media;
     categories: Category;
     users: User;
+    sequences: Sequence;
+    'structure-files': StructureFile;
+    'backbone-modifications': BackboneModification;
+    monomers: Monomer;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -94,6 +98,10 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    sequences: SequencesSelect<false> | SequencesSelect<true>;
+    'structure-files': StructureFilesSelect<false> | StructureFilesSelect<true>;
+    'backbone-modifications': BackboneModificationsSelect<false> | BackboneModificationsSelect<true>;
+    monomers: MonomersSelect<false> | MonomersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -781,6 +789,184 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sequences".
+ */
+export interface Sequence {
+  id: string;
+  name?: string | null;
+  /**
+   * Format: ATGAT[FAM](1)
+   */
+  sequence?: string | null;
+  lastSyncedSequence?: string | null;
+  /**
+   * Currently loaded structure file
+   */
+  activeStructure?: (string | null) | StructureFile;
+  /**
+   * All structure file versions for this sequence
+   */
+  structureFiles?: (string | StructureFile)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Chemical structure files (KET, MOL, CDXML) for sequences
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "structure-files".
+ */
+export interface StructureFile {
+  id: string;
+  /**
+   * Version number of this structure file
+   */
+  version?: number | null;
+  /**
+   * Format of the structure file (auto-detected from extension)
+   */
+  format?: ('ket' | 'mol' | 'fasta' | 'smiles' | 'cdxml' | 'helm') | null;
+  /**
+   * Sequence extracted from structure at save time
+   */
+  extractedSequence?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Manage backbone modifications used in oligonucleotide synthesis.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "backbone-modifications".
+ */
+export interface BackboneModification {
+  id: string;
+  name: string;
+  extinctionCoefficient?: number | null;
+  /**
+   * The string/number used to represent this backbone modification in sequences (e.g., "S" for phosphorothioate linkage). Please input without round brackets.
+   */
+  designator: string;
+  /**
+   * Δ FW between the modified bond and phosphodiester bond (e.g., +16.061 for phosphorothioate modification).
+   */
+  formulaWeight?: number | null;
+  /**
+   * The symbol used in Ketcher monomer library for this modification (e.g., "sP" for phosphorothioate).
+   */
+  ketcherSymbol?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * List of monomers (modified and unmodified) that can be added to sequences, including wobbles. This will be used to calculate sequence properties such as length and formula mass and to generate machine-readable files for synthesisers.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "monomers".
+ */
+export interface Monomer {
+  id: string;
+  name: string;
+  /**
+   * The string used to represent this modification in sequences (e.g., "Am" for 2'-O-methyladenosine). Please input without square brackets.
+   */
+  designator: string;
+  /**
+   * Formula weight of the monomer (Δ molecular weight in sequence).
+   */
+  formulaWeight?: number | null;
+  /**
+   * Extinction coefficient at 260 nm in cm⁻¹ M⁻¹ for this monomer.
+   */
+  extinctionCoefficient?: number | null;
+  /**
+   * Select the type(s) of modification.
+   */
+  type: ('5prime' | '3prime' | 'internal' | 'wobble')[];
+  /**
+   * Populated automatically on save.
+   */
+  changedBy?: (string | null) | User;
+  /**
+   * IDT base alias stored without slashes or brackets.
+   */
+  idtBase?: string | null;
+  /**
+   * IDT endpoint5 alias stored without slashes or brackets.
+   */
+  idtEndpoint5?: string | null;
+  /**
+   * IDT endpoint3 alias stored without slashes or brackets.
+   */
+  idtEndpoint3?: string | null;
+  /**
+   * IDT internal alias stored without slashes or brackets.
+   */
+  idtInternal?: string | null;
+  /**
+   * If checked, this modification will be counted towards the total length of the sequence.
+   */
+  countedInLength?: boolean | null;
+  /**
+   * If checked, this behaves like a nucleotide analogue in the editor (prefix rendered as superscript). Uncheck for dyes/linkers (e.g., 5TAMRA) to keep normal text.
+   */
+  isNucleotideAnalogue?: boolean | null;
+  /**
+   * The raw Ketcher monomer template definition.
+   */
+  ketcherJson?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -988,6 +1174,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: string | User;
+      } | null)
+    | ({
+        relationTo: 'sequences';
+        value: string | Sequence;
+      } | null)
+    | ({
+        relationTo: 'structure-files';
+        value: string | StructureFile;
+      } | null)
+    | ({
+        relationTo: 'backbone-modifications';
+        value: string | BackboneModification;
+      } | null)
+    | ({
+        relationTo: 'monomers';
+        value: string | Monomer;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1353,6 +1555,75 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sequences_select".
+ */
+export interface SequencesSelect<T extends boolean = true> {
+  name?: T;
+  sequence?: T;
+  lastSyncedSequence?: T;
+  activeStructure?: T;
+  structureFiles?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "structure-files_select".
+ */
+export interface StructureFilesSelect<T extends boolean = true> {
+  version?: T;
+  format?: T;
+  extractedSequence?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "backbone-modifications_select".
+ */
+export interface BackboneModificationsSelect<T extends boolean = true> {
+  name?: T;
+  extinctionCoefficient?: T;
+  designator?: T;
+  formulaWeight?: T;
+  ketcherSymbol?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "monomers_select".
+ */
+export interface MonomersSelect<T extends boolean = true> {
+  name?: T;
+  designator?: T;
+  formulaWeight?: T;
+  extinctionCoefficient?: T;
+  type?: T;
+  changedBy?: T;
+  idtBase?: T;
+  idtEndpoint5?: T;
+  idtEndpoint3?: T;
+  idtInternal?: T;
+  countedInLength?: T;
+  isNucleotideAnalogue?: T;
+  ketcherJson?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
